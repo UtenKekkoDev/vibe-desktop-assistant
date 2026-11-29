@@ -10,11 +10,26 @@ $outputRoot = [IO.Path]::GetFullPath($OutputDir)
 $bundle = Join-Path $outputRoot 'vibe-desktop-assistant-windows-x64'
 if (Test-Path -LiteralPath $bundle) { throw "Bundle already exists; choose a fresh OutputDir: $bundle" }
 if (!(Test-Path -LiteralPath (Join-Path $binaryRoot 'vibe-desktop-assistant.exe'))) { throw 'Build the release executable first.' }
+$directML = Join-Path $binaryRoot 'DirectML.dll'
+if (!(Test-Path -LiteralPath $directML)) { $directML = Join-Path $assistantRoot 'DirectML.dll' }
+if ((Get-FileHash -LiteralPath $directML -Algorithm SHA256).Hash -ne '9C9E6D822561C6C41B90E6994B3E8857CF1D66DBFB1E0C4C799C7C89B4E92DA1') {
+    throw 'DirectML.dll must match Microsoft.AI.DirectML 1.15.4 (bin/x64-win). Update its notices when changing versions.'
+}
 New-Item -ItemType Directory -Path (Join-Path $bundle 'tts/faster_qwen3_tts') -Force | Out-Null
 Copy-Item -LiteralPath (Join-Path $binaryRoot 'vibe-desktop-assistant.exe') -Destination $bundle
-Get-ChildItem -LiteralPath $binaryRoot -Filter '*.dll' -File | Copy-Item -Destination $bundle
-foreach ($file in @('LICENSE','THIRD_PARTY_NOTICES.md')) {
-    Copy-Item -LiteralPath (Join-Path $projectRoot $file) -Destination $bundle
+Copy-Item -LiteralPath $directML -Destination $bundle
+Get-ChildItem -LiteralPath $binaryRoot -Filter '*.dll' -File | Where-Object Name -ne 'DirectML.dll' | Copy-Item -Destination $bundle
+Copy-Item -LiteralPath (Join-Path $assistantRoot 'LICENSE') -Destination $bundle
+Copy-Item -LiteralPath (Join-Path $projectRoot 'THIRD_PARTY_NOTICES.md') -Destination $bundle
+$directMLNotices = New-Item -ItemType Directory -Path (Join-Path $bundle 'licenses/DirectML') -Force
+foreach ($file in @('LICENSE.txt','ThirdPartyNotices.txt','LICENSE-CODE.txt')) {
+    Copy-Item -LiteralPath (Join-Path $projectRoot "licenses/DirectML/$file") -Destination $directMLNotices.FullName
+}
+foreach ($crate in @('ort-sys','pollster')) {
+    $destination = New-Item -ItemType Directory -Path (Join-Path $bundle "vendor/$crate") -Force
+    foreach ($file in @('LICENSE-MIT','LICENSE-APACHE')) {
+        Copy-Item -LiteralPath (Join-Path $projectRoot "vendor/$crate/$file") -Destination $destination.FullName
+    }
 }
 # The native fourth mode and the documented CLI share this release-local backend.
 # Use an explicit manifest so personal settings, keys and virtual environments stay out.

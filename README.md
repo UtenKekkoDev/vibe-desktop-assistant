@@ -81,3 +81,9 @@ node verify-intent.mjs
 这两个入口仅输出判断结果。第二条命令使用虚构输入向真实 DeepSeek API 验证意图区分。
 
 [Windows-MCP 项目](https://github.com/CursorTouch/Windows-MCP)
+
+## 许可证
+
+本项目基于 Vibe Voice Lite 开发，项目源码采用 MIT 许可证，版权署名为 Yuxuan Sun。第三方组件遵循各自的许可条款。[MIT 许可证](LICENSE) · [第三方声明](https://github.com/UtenKekkoDev/vibe-desktop-assistant/blob/main/native/THIRD_PARTY_NOTICES.md)
+
+解压 Windows 发行包后，可在根目录阅读 `LICENSE` 和 `THIRD_PARTY_NOTICES.md`。语音模型需另行下载，使用和分发条件见各模型的许可证。

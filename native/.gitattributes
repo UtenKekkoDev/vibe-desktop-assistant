@@ -7,3 +7,4 @@
 # Preserve upstream Python formatting without treating it as project whitespace.
 tts/faster_qwen3_tts/** -whitespace
 vendor/** -whitespace
+licenses/DirectML/*.txt -text -whitespace

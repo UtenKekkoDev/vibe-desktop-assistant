@@ -1,16 +1,18 @@
 # Third-Party Notices
 
+Vibe Desktop Assistant derives from Vibe Voice Lite. The project's own code is distributed under the [MIT License](LICENSE), copyright © 2026 Yuxuan Sun. Third-party components retain their respective terms.
+
+## Microsoft DirectML
+
+The Windows x64 package includes Microsoft's unmodified `bin/x64-win/DirectML.dll` from Microsoft.AI.DirectML 1.15.4. The DLL is distributed under the Microsoft DirectX Machine Learning license. Section 1 describes the permitted platforms and distribution with applications. [Official NuGet package](https://www.nuget.org/packages/Microsoft.AI.DirectML/1.15.4)
+
+The accompanying files from that version are the [DirectML license](licenses/DirectML/LICENSE.txt), [third-party notices](licenses/DirectML/ThirdPartyNotices.txt) and [separate code license](licenses/DirectML/LICENSE-CODE.txt). The NuGet manifest identifies `LICENSE.txt` as the package license.
+
 ## Local Qwen TTS runtime
 
 - Qwen3-TTS 1.7B CustomVoice and its tokenizer: Alibaba Qwen, Apache-2.0. Model revision `0c0e3051f131929182e2c023b9537f8b1c68adfe`.
 - faster-qwen3-tts v0.3.2, revision `a70afc0f81f7f5f8801c3227968f1102f43f211c`: MIT; license included in `tts/Faster-Qwen-LICENSE`.
 - The separately provisioned Python runtime uses PyTorch, transformers, NumPy, sounddevice/PortAudio and qwen-tts. Their original distributions and license files remain in that runtime. No model weights are embedded in the executable.
-
-This file summarizes third-party components and model-related notice boundaries for Vibe Voice Lite.
-
-## Source Code License
-
-The source code in this repository is licensed under the MIT License. See [LICENSE](LICENSE).
 
 ## Rust Dependencies
 
