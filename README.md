@@ -1,16 +1,36 @@
 # Vibe Desktop Assistant
 
-Vibe Desktop Assistant 是 Vibe Voice Lite 的独立派生程序。它直接沿用原版的 Rust 原生悬浮条、录音、SenseVoice / Qwen 转写、托盘、设置界面、结果卡片与三种输入模式。在同一套模式菜单中增加“桌面助手”。
+Vibe Desktop Assistant 是 Windows 10/11 x64 上的语音桌面助手。按住 **F9** 说话，或用 **“小助手”** 唤醒它。你可以口述文字、打开程序、在当前微信聊天发消息，也可以把问题直接发到眼前的 Codex 或 ChatGPT 对话。它从 Vibe Voice Lite 独立运行，两者各自保存设置；原版默认用右 Ctrl，本项目默认用 F9。
 
-## 本机运行
+## 第一次使用
 
-在构建好的 Windows 程序包中，双击 **vibe-desktop-assistant.exe**，或双击 **start-voice.cmd**。首次设置里选择本地模型或在线识别，保存后通过托盘切换模式。按住助手的录音键说话，松开后处理。桌面助手模式借助原有识别管线获取转写，再调用本地桌面后端；普通听写、开发指令和需求问答继续使用原有处理路径。
+1. **下载程序。** 在 Releases 的 Assets 里选择 `vibe-desktop-assistant-windows-x64.zip`，完整解压到可写的文件夹。`.sha256` 用于校验下载，`notices.zip` 包含许可证，`Source code` 用于源码开发。[Windows 预览版下载页](https://github.com/UtenKekkoDev/vibe-desktop-assistant/releases)
+2. **启动并选择识别方式。** 双击解压目录中的 `vibe-desktop-assistant.exe`，之后可以从系统托盘打开设置。选择「本地 SenseVoice」时，先下载并解压模型，点「浏览模型目录…」，选中直接包含 `model.int8.onnx` 和 `tokens.txt` 的那层文件夹。也可以选「在线 Qwen-ASR」并填写自己的 DashScope API Key。选好后点击 **「检查模型」**。[下载 SenseVoice INT8 模型](https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-sense-voice-zh-en-ja-ko-yue-int8-2024-07-17.tar.bz2)
+3. **先试一句听写。** 选择「1 · 语音听写」，开启自动粘贴，在记事本里点一下空白处。按住 F9 说“明天下午三点开会”，松开后查看正文。使用本地识别并关闭 AI 整理时，这一步只需麦克风和本地模型。
+4. **再启用桌面操作。** 安装 Node.js 24 和 uv，重新打开 PowerShell，在解压目录运行下面三行。最后一行会安装项目专用的 Python 3.14 和 Windows-MCP 0.8.9，首次安装需要联网。[Node.js 下载](https://nodejs.org/en/download) · [uv 安装说明](https://docs.astral.sh/uv/getting-started/installation/)
 
-原版默认使用右 Ctrl，助手副本默认使用 F9。两个程序的进程、设置目录和单实例标识各自独立。桌面操作以按下录音键时的目标为准。第一次可以说“打开计算器”；输入和发送的适配范围见下文。
+   ```powershell
+   node --version
+   uv --version
+   .\setup-mcp.ps1
+   ```
 
-从源码构建时，在 `native/` 目录运行 `cargo build --release --locked --bin vibe-desktop-assistant`，然后运行 `.\scripts\package.ps1`。解压生成的程序包后安装下文的桌面依赖，并在设置中选择语音识别模型。桌面助手模式使用 DeepSeek，需求问答也可读取同一 `DEEPSEEK_API_KEY`。语音播报支持 V5 Turbo 和 Qwen3-TTS，模型和本机配置需单独准备。源码中的配置说明位于 `native/docs/TTS.md`，程序包中位于 `docs/TTS.md`。
+5. **试开一个程序。** 重启助手，让它读到新安装的 Node.js。在设置中选「4 · 桌面助手」，AI 服务选 DeepSeek，保留官方接口地址并填写自己的 DeepSeek API Key。也可以在启动助手前设置环境变量 `DEEPSEEK_API_KEY`。关闭设置，按住 F9 说 **“打开计算器”**，松开后应看到计算器打开或切到前台。
 
-[产品需求](PRD.md) · [开发路线](开发路线.md)
+## 四种模式怎么选
+
+| 想做的事 | 选择的模式 | 可以这样说 |
+| --- | --- | --- |
+| 把说的话写进当前输入框 | 1 · 语音听写 | “他说让我打开微信。” |
+| 把口述的改动整理成开发指令 | 2 · 开发指令 | “把登录页面的错误提示改成中文。” |
+| 让助手逐个追问，最后汇总需求 | 3 · 需求问答 | “我想做一个报销页面。” |
+| 让助手操作前台应用 | 4 · 桌面助手 | “打开微信。” |
+
+## 在微信当前聊天里发送
+
+先打开要发送的聊天，再开始录音。说 **“帮我发一句，我到了”** 可以直接发给当前会话。想先看文字，可以说 **“先写下我到了，别发”**，核对后再单独说 **“发出去”**。输入框已有自己写的正文时，新口述会接在原文后面一起发送。
+
+微信适配使用回车发送。若提示文字还在输入框，检查微信的发送快捷键；若提示无法确认是否发出，先查看聊天记录，再决定是否重试。
 
 ## 用语音操作当前软件
 
@@ -18,21 +38,36 @@ Vibe Desktop Assistant 是 Vibe Voice Lite 的独立派生程序。它直接沿�
 
 ## 向当前 Codex 或 ChatGPT 对话提问
 
-在当前 Codex 对话（展开侧栏）或 ChatGPT 官方网页中，说“帮我问一下，这段代码为什么报错？”会尝试提交到当前对话。说“先写个提示词，别发：检查这段代码”只写草稿。自动提交需要唯一可调用的发送按钮，助手通过对话中新出现的同文用户消息核对结果。如果没有核对到回执，请先看聊天记录。指定其他项目或聊天时需先切到目标。
+在当前 Codex 对话（展开侧栏）或 Chrome、Edge 打开的 ChatGPT 官方网页中，说“帮我问一下，这段代码为什么报错？”会尝试提交到当前对话。说“先写个提示词，别发：检查这段代码”只写草稿。自动提交需要唯一可调用的发送按钮，助手通过对话中新出现的同文用户消息核对结果。如果没有核对到回执，请先看聊天记录。指定其他项目或聊天时需先切到目标。
 
 ## 在 Steam 客户端搜索
 
 在第四种“桌面助手”模式按住录音键，说“在 Steam 商店搜星露谷物语”，松开后助手会切到 Steam，定位商店搜索框、填写关键词并提交。悬浮条在提交后显示“已提交搜索”，核对到匹配的商店结果页后显示游戏名。设置中的“本次运行耗时”可以查看从松键到首次窗口切换或搜索框点击回执的时间。
 
-此功能需要本机安装 Steam。当前项目已准备了微软 UFO 的本地窗口工具。新环境可在此目录运行 `.\setup-ufo.ps1`，需要 Git 和 uv。中文和英文商店的搜索框名称已配置，本机验收使用中文版客户端。
+此功能需要本机安装 Steam。Steam 搜索额外使用微软 UFO 的本地窗口工具。在程序目录运行 `.\setup-ufo.ps1`，需要 Git 和 uv。中文和英文商店的搜索框名称已配置，本机验收使用中文版客户端。
 
-## 可选的免手实验入口
+## 用唤醒词开始录音
 
 原生桌面助手在「设置 → 输入模式 → 桌面助手」下提供「语音待机」。开启并关闭设置后，悬浮条显示绿色空心圆。单独说“小助手”（可自定义），听到双音提示或看到“已唤醒 · 请说指令”后开口。停顿约 0.9 秒自动提交，每条指令结束后回到待机。七秒内没有说话会取消本次录音。待机使用本地 SenseVoice，指令沿用现有识别与执行设置。按键录音仍然可用。命令行语音实验可用 `node voice.mjs --help` 查看参数。
 
+## 常见问题
+
+| 现象 | 怎么检查 |
+| --- | --- |
+| 双击程序提示缺少 VC 运行库 | 安装 [Microsoft Visual C++ x64 运行库](https://aka.ms/vs/17/release/vc_redist.x64.exe)，然后重开程序。 |
+| F9 听写正常，说“打开微信”只输入文字 | 从托盘切到「4 · 桌面助手」。能听写说明录音和识别已经跑通。 |
+| 提示找不到桌面后端 | 确认 `native-backend.mjs` 和 EXE 在同一目录，PowerShell 能运行 `node --version`，并且 `.runtime/venv/Scripts/python.exe` 已由安装脚本生成。 |
+| Qwen 能识别语音，执行指令却提示缺少密钥 | 在线转写用 DashScope 密钥；桌面指令判断用 DeepSeek 密钥。检查第 5 步的服务和凭据。 |
+| 提示目标或草稿已变化 | 回到要操作的窗口和输入框，核对会话。确实要操作眼前草稿时，单独说“使用当前窗口”，然后再说指令。 |
+| 能看到发送回执，想让助手读出来 | 配置可选的 V5 Turbo 或 Qwen3-TTS 后，在设置中试听。唤醒时的双音提示可以独立于 TTS 使用。[语音播报配置](https://github.com/UtenKekkoDev/vibe-desktop-assistant/blob/main/native/docs/TTS.md) |
+
+## 数据与设置
+
+本地 SenseVoice 在设备上处理音频；在线 Qwen-ASR 会把本次录音发送给配置的识别服务。桌面助手需要模型判断时，会将口述指令、目标窗口标题和草稿状态等上下文发送到官方 DeepSeek 接口（请求的模型名为 `deepseek-flash`）。输入框中的草稿正文由本机核对。设置保存在 `%LOCALAPPDATA%/VibeDesktopAssistant/settings.json`，界面保存的 AI 服务密钥通过 Windows 当前用户加密。
+
 ## 开发与诊断：文字会话
 
-配置 `DEEPSEEK_API_KEY`，按下文安装桌面依赖，然后运行：
+完成「第一次使用」中的桌面依赖安装后，在配置了 `DEEPSEEK_API_KEY` 的 PowerShell 中运行：
 
 ```powershell
 node assistant.mjs --target '目标窗口的完整标题'
@@ -52,7 +87,7 @@ node assistant.mjs --before '上期预算.csv' --after '本期预算.csv'
 
 ## 桌面依赖与单句入口
 
-本机项目已经装好 Windows-MCP 0.8.9。新环境需要 Windows 10/11、Node.js 24、uv 和环境变量 `DEEPSEEK_API_KEY`。在项目目录运行 `.\setup-mcp.ps1` 安装独立的 Python 3.14 和依赖。已有 uv 程序也可通过 `-Uv` 指定。
+先完成上面的桌面依赖安装，并在运行命令的终端配置 `DEEPSEEK_API_KEY`。安装脚本支持用 `-Uv` 指定 uv 的路径。
 
 ```powershell
 $python = '.\.runtime\venv\Scripts\python.exe'
@@ -81,6 +116,18 @@ node verify-intent.mjs
 这两个入口仅输出判断结果。第二条命令使用虚构输入向真实 DeepSeek API 验证意图区分。
 
 [Windows-MCP 项目](https://github.com/CursorTouch/Windows-MCP)
+
+## 从源码构建
+
+在安装了 Rust stable、Visual Studio C++ Build Tools 和 Windows SDK 的 Windows x64 环境中，从仓库根目录打开 Developer PowerShell，运行以下命令。首次构建需要联网下载依赖。打包使用 Microsoft.AI.DirectML 1.15.4 的 `bin/x64-win/DirectML.dll`；如果构建输出里没有这份 DLL，请从官方包取出它，放到 `native/target/release/`。[DirectML 官方包](https://www.nuget.org/packages/Microsoft.AI.DirectML/1.15.4)
+
+```powershell
+cd native
+cargo build --release --locked --bin vibe-desktop-assistant
+.\scripts\package.ps1
+```
+
+产物在 `native/dist/`，包括 Windows x64 ZIP 和 SHA-256 校验文件。程序包中的模型指南和播报指南位于 `docs/`。[产品需求](PRD.md) · [开发路线](开发路线.md)
 
 ## 许可证
 
