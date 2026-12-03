@@ -4,6 +4,29 @@ import { Session } from './session.mjs';
 import { classify, decode } from './intent.mjs';
 import { createAssistant } from './assistant.mjs';
 
+test('spoken Codex navigation uses the captured conversation and keeps titles local', async () => {
+  const editor = {identity:'thread/A', hwnd:11, chatApp:'Codex', isForeground:true, target:'Codex', draft:'已有文字'};
+  const commands = [];
+  const session = createAssistant({}, {desktop:async req => {
+    if (req.op === 'capture') return {...editor};
+    assert.equal(req.binding.identity, editor.identity);
+    commands.push(req.decision);
+    if (req.decision.title) return {status:'choices', message:'请选择', options:[
+      {group:'置顶', index:1, rowId:[1], expectedTitle:'开发计划'},
+      {group:'最近', index:3, rowId:[3], expectedTitle:'开发计划'}]};
+    return {status:'confirmed', message:'已核对'};
+  }});
+  for (const text of ['切到置顶里的第二个','切换到最近会话中的第一个对话','把模型切到 GPT-6.2 Sol',
+    '把思考程度调高','把思考程度设为极高']) assert.equal((await session.handle(text)).status,'confirmed');
+  assert.equal((await session.handle('切到对话《开发计划》')).status,'clarify');
+  assert.equal((await session.handle('选第二个')).status,'confirmed');
+  assert.deepEqual(commands.map(c => [c.kind,c.value ?? c.group ?? c.title,c.index]), [
+    ['thread','置顶',2],['thread','最近',1],['model','GPT-6.2 Sol',undefined],
+    ['effort','up',undefined],['effort','极高',undefined],['thread','开发计划',undefined],['thread','最近',3]]);
+  assert.equal(commands.at(-1).expectedTitle,'开发计划');
+  assert.equal((await classify('把模型切到 GPT-6.2 Sol',{sessionMode:true})).intent,'clarify');
+});
+
 test('foreground WeChat routes current-chat messages and draft sends without contact search', async () => {
   const editor = { identity:'wx/1', hwnd:7, target:'微信', recipient:'本地测试对象', isWeChat:true,
     isForeground:true, sendAvailable:true, draft:'' };

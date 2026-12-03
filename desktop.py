@@ -377,6 +377,15 @@ def operate_window(decision, hwnd):
 
 def apply_decision(decision, binding):
     intent = decision["intent"]
+    if intent == "codex_switch":
+        if not binding or binding.get("chatApp") != "Codex":
+            raise DesktopActionError("请先切到 Codex 对话。")
+        editor = bind_editor(binding["target"], binding.get("field"), binding["hwnd"])
+        validate_binding(editor, binding, binding["draft"], require_conversation=True)
+        if editor.chat_app != "Codex":
+            raise DesktopActionError("当前窗口不是 Codex。")
+        from codex_controls import switch
+        return switch(editor, decision)
     if intent in {"list_controls", "focus_control", "press_button"}:
         return operate_window(decision, (binding or {}).get("hwnd"))
     if intent == "open_app":

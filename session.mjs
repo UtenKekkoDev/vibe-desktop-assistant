@@ -131,7 +131,12 @@ export class Session {
     }
     const replyingWithWeChat = pending && /发|寄送/u.test(pending.original)
       && /^(?:在|用)?\s*(?:微信|wechat)(?:里|里面|上)?[。！？!?]?$/iu.test(text.trim());
-    let decision = ordinal ? selection.decision : replyingWithWeChat && !currentWeChat
+    if (ordinal && selection.codex && start?.identity !== selection.originIdentity) {
+      return result('target_changed', '对话已变化，请重新指定目标会话。');
+    }
+    let decision = ordinal && selection.codex
+      ? {intent:'codex_switch', kind:'thread', ...selection.options[index]}
+      : ordinal ? selection.decision : replyingWithWeChat && !currentWeChat
       ? { intent: 'clarify', value: '请打开要发送的微信聊天，或说出收件人。' }
       : await this.#decide(text, context, { signal });
     signal.throwIfAborted();
@@ -145,6 +150,18 @@ export class Session {
     if (pending?.chatIdentity && !decision.recipient && ['send_draft','fill_send'].includes(decision.intent)
         && start?.identity !== pending.chatIdentity) {
       return result('target_changed', '微信聊天已切换，请在要发送的聊天里重新说完整指令。');
+    }
+    if (decision.intent === 'codex_switch') {
+      if (start?.chatApp !== 'Codex' || !start.isForeground || (windowHandle !== undefined && windowHandle !== start.hwnd)) {
+        return result('clarify', '请先切到 Codex 对话并展开侧栏。');
+      }
+      task.phase = 'effect';
+      const reply = await this.#apply(decision, start, {signal});
+      if (reply.status === 'choices') {
+        this.#selection = {codex:true, originIdentity:start.identity, options:reply.options, question:reply.message};
+        return result('clarify', reply.message);
+      }
+      return reply;
     }
     if (['list_controls','focus_control','press_button'].includes(decision.intent)) {
       const hwnd = windowHandle === undefined ? start?.hwnd : windowHandle;

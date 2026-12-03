@@ -36,7 +36,7 @@ foreach ($crate in @('ort-sys','pollster')) {
 foreach ($file in @(
     'README.md','PRD.md','开发路线.md','start-voice.cmd',
     'native-backend.mjs','assistant.mjs','session.mjs','intent.mjs','budget.mjs','verify-intent.mjs',
-    'desktop.py','desktop_bridge.py','wechat_contacts.py','ai_chat.py','setup-mcp.ps1',
+    'desktop.py','desktop_bridge.py','wechat_contacts.py','ai_chat.py','codex_controls.py','setup-mcp.ps1',
     'steam_search.py','setup-ufo.ps1','ufo-requirements.txt',
     'voice.mjs','voice-session.mjs','voice_input.py','voice_feedback.py','setup-voice.ps1'
 )) {

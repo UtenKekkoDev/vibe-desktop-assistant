@@ -83,10 +83,45 @@ export function decode(result, utterance, context) {
   throw new Error('模型返回的意图格式无效。');
 }
 
+// Parse explicit navigation locally so conversation names stay on this computer.
+export function codexCommand(utterance) {
+  const text = utterance.trim().replace(/[。！!]+$/u, '').replace(/^(?:请)?(?:帮我)?/u, '');
+  const prefix = /^(?:把|将)?(?:当前)?(?:Codex\s*(?:里|中)?的?)?/iu;
+  const command = text.replace(prefix, '').trim().replace(/^(?:切换|设置|调整)(模型|(?:思考|推理)(?:程度|强度|深度|级别))(?:为|到|至)/u, '$1设为');
+  const switchTo = /^(?:请)?(?:切换(?:到|至)?|切到|打开)(?:当前)?(?:Codex\s*(?:里|中)?的?)?\s*/iu;
+  if (switchTo.test(command)) {
+    const target = command.replace(switchTo, '');
+    const numbered = /^(置顶|最近)(?:的)?(?:会话|对话|聊天|列表)?(?:中|里)?(?:的)?第\s*([一二两三四五六七八九十\d]+)\s*(?:个|条)?(?:会话|对话|聊天)?$/u.exec(target);
+    if (numbered) {
+      const n = numbered[2].replace('两', '二');
+      const digits = '零一二三四五六七八九';
+      const [tens, ones] = n.split('十');
+      const index = /^\d+$/u.test(n) ? Number(n) : ones === undefined ? digits.indexOf(n)
+        : (tens ? digits.indexOf(tens) : 1) * 10 + (ones ? digits.indexOf(ones) : 0);
+      return {intent:'codex_switch', kind:'thread', group:numbered[1], index};
+    }
+    const title = /^(?:对话|会话|聊天)(?:名为|叫作|叫)?[：:\s]*(.+)$/u.exec(target)
+      ?? /^(?:名为|叫作|叫)(.+?)的?(?:对话|会话|聊天)$/u.exec(target)
+      ?? /^([《「“].+[》」”])(?:这个)?(?:对话|会话|聊天)?$/u.exec(target);
+    if (title) return {intent:'codex_switch', kind:'thread', title:title[1].trim().replace(/^[《「“](.*)[》」”]$/u, '$1')};
+  }
+  const effort = /^(?:思考|推理)(?:程度|强度|深度|级别)(?:切换到|切到|设为|调到|调成|设置为|改成|改为)(.+)$/u.exec(command);
+  if (effort) return {intent:'codex_switch', kind:'effort', value:effort[1].trim()};
+  const step = /^(?:思考|推理)(?:程度|强度|深度|级别)(?:调|提|降)(高|低)?(?:一[档级])?$/u.exec(command);
+  if (step && (step[1] || command.includes('降'))) return {intent:'codex_switch', kind:'effort', value:step[1]==='高'?'up':'down'};
+  const model = /^(?:模型(?:切换到|切到|设为|设置为|改为|换成|调成)|(?:切到|切换到|切换至|换成)(?:模型\s*)?)\s*(GPT\s*[-－]?\s*\d[\w.\s-]*|[A-Za-z][A-Za-z\d .-]*)(?:模型)?$/iu.exec(command);
+  return model && (/模型/u.test(command) || /^GPT[\s-]*\d/iu.test(model[1]))
+    ? {intent:'codex_switch', kind:'model', value:model[1].trim()} : null;
+}
+
 export async function classify(utterance, context = {}, { signal, apiKey } = {}) {
   if (!utterance?.trim()) throw new Error('请输入要判断的一句话。');
   if (context.sessionMode && !context.clarification) {
     const text = utterance.trim();
+    const navigation = codexCommand(text);
+    if (navigation && (context.chatApp === 'Codex' || /Codex|置顶|最近|思考程度|推理强度|模型/iu.test(text))) {
+      return context.chatApp === 'Codex' ? navigation : {intent:'clarify', value:'请先切到 Codex 对话并展开侧栏。'};
+    }
     if (context.currentWeChat) {
       if (/^(?:请|帮我)?(?:发送|发出去|发出|发送当前草稿|把(?:当前|这段)草稿发出去)[。！!]?$/u.test(text)) {
         return context.draft ? { intent: 'send_draft', currentChat: true }

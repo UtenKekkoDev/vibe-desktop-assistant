@@ -81,7 +81,7 @@ export function createAssistant(options, { decide = classify, desktop = bridge, 
         signal.throwIfAborted();
         // A dispatched OS action can have effects even if the user now stops.
         // Keep listening for its receipt; Session gates any subsequent action.
-        const reply = await desktop({ op: 'apply', decision, binding });
+        const reply = await desktop({ op: 'apply', decision, binding }, decision.intent === 'codex_switch' ? signal : undefined);
         if (reply?.status === 'blocked') {
           const error = new Error(reply.message);
           error.beforeCommit = true;
